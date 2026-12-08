@@ -74,3 +74,60 @@
         inputPwd.required = true;
         inputPwd.placeholder = '請輸入密碼';
         form.appendChild(labelPwd);
+        const inputPwd = document.createElement('input');
+        inputPwd.type = 'password';
+        inputPwd.required = true;
+        inputPwd.placeholder = '請輸入密碼';
+        form.appendChild(inputPwd);
+
+        // 送出按鈕
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.textContent = mode === 'login' ? '登入' : '註冊';
+        form.appendChild(submitBtn);
+
+        card.appendChild(form);
+
+        // 切換登入與註冊模式的文字連結
+        const toggleLink = document.createElement('a');
+        toggleLink.href = '#';
+        toggleLink.textContent = mode === 'login' ? '還沒帳號？點此註冊' : '已有帳號？點此登入';
+        toggleLink.style.display = 'block';
+        toggleLink.style.textAlign = 'center';
+        toggleLink.style.marginTop = '1rem';
+        toggleLink.style.color = '#0066cc';
+        toggleLink.style.textDecoration = 'none';
+        toggleLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            renderAuth(mode === 'login' ? 'register' : 'login');
+        });
+        card.appendChild(toggleLink);
+
+        // 表單送出事件處理
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = inputUser.value.trim();
+            const password = inputPwd.value;
+            const users = loadUsers();
+
+            if (mode === 'register') {
+                if (users[username]) {
+                    alert('此帳號已存在，請直接登入或使用其他帳號');
+                    return;
+                }
+                users[username] = password;
+                saveUsers(users);
+                alert('註冊成功，請登入');
+                renderAuth('login');
+            } else {
+                if (!users[username] || users[username] !== password) {
+                    alert('帳號或密碼錯誤');
+                    return;
+                }
+                setCurrentUser(username);
+                renderMain();
+            }
+        });
+
+        app.appendChild(card);
+    };
