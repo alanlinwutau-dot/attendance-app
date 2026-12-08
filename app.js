@@ -131,3 +131,68 @@
 
         app.appendChild(card);
     };
+
+    // 渲染主畫面
+    const renderMain = () => {
+        app.innerHTML = '';
+
+        // 標題區：使用者帳號與登出按鈕
+        const header = document.createElement('div');
+        header.className = 'header';
+
+        const userInfo = document.createElement('div');
+        userInfo.textContent = `目前使用者：${getCurrentUser()}`;
+        header.appendChild(userInfo);
+
+        const logoutBtn = document.createElement('button');
+        logoutBtn.textContent = '登出';
+        logoutBtn.addEventListener('click', () => {
+            setCurrentUser(null);
+            renderAuth('login');
+        });
+        header.appendChild(logoutBtn);
+
+        app.appendChild(header);
+
+        // 分頁按鈕
+        const tabBar = document.createElement('div');
+        tabBar.className = 'tab-bar';
+
+        const tabs = [
+            { id: 'punch', label: '打卡' },
+            { id: 'mileage', label: '里程' }
+        ];
+
+        let activeTab = 'punch';
+
+        tabs.forEach(tab => {
+            const btn = document.createElement('button');
+            btn.textContent = tab.label;
+            if (tab.id === activeTab) {
+                btn.className = 'active';
+            }
+            btn.addEventListener('click', () => {
+                activeTab = tab.id;
+                Array.from(tabBar.children).forEach(b => {
+                    b.classList.toggle('active', b.textContent === tab.label);
+                });
+            });
+            tabBar.appendChild(btn);
+        });
+
+        app.appendChild(tabBar);
+
+        // 內容區
+        const content = document.createElement('div');
+        content.className = 'content';
+        content.textContent = '功能建置中';
+        app.appendChild(content);
+    };
+
+    // 初始化
+    if (getCurrentUser()) {
+        renderMain();
+    } else {
+        renderAuth();
+    }
+})();
