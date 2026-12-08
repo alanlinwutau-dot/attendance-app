@@ -1,9 +1,76 @@
 /*
  * 這是暫時版，之後會換成 Firebase
  * 使用純 JavaScript、HTML、CSS 實作簡易的登入/註冊與主畫面切換。
+ * 功能說明：
+ * 1. 以 localStorage 暫存使用者帳號 (username => password)。
+ * 2. 登入成功後會記住登入狀態，重新開啟頁面會直接進入主畫面。
+ * 3. 主畫面上方顯示使用者帳號與「登出」按鈕，下方有「打卡」與「里程」兩個分頁，
+ *    目前分頁內容皆顯示「功能建置中」。
  */
 
 (() => {
+    /*** 常數與全域變數 ***/
     const app = document.getElementById('app');
+    const STORAGE_USERS = 'users';          // 儲存所有使用者的物件
+    const STORAGE_CURRENT = 'currentUser'; // 儲存目前登入的使用者名稱
 
-    // 取得已儲存的使用者資料 (username => password)
+    // 讀取已儲存的使用者資料，若無則回傳空物件
+    const loadUsers = () => {
+        const data = localStorage.getItem(STORAGE_USERS);
+        return data ? JSON.parse(data) : {};
+    };
+
+    // 儲存使用者資料
+    const saveUsers = (users) => {
+        localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    };
+
+    // 取得目前登入的使用者名稱
+    const getCurrentUser = () => localStorage.getItem(STORAGE_CURRENT);
+
+    // 設定目前登入的使用者名稱
+    const setCurrentUser = (username) => {
+        if (username) {
+            localStorage.setItem(STORAGE_CURRENT, username);
+        } else {
+            localStorage.removeItem(STORAGE_CURRENT);
+        }
+    };
+
+    /*** UI 渲染函式 ***/
+
+    // 渲染登入 / 註冊畫面
+    const renderAuth = (mode = 'login') => {
+        // 清空畫面
+        app.innerHTML = '';
+
+        // 建立卡片容器
+        const card = document.createElement('div');
+        card.className = 'form-card';
+
+        // 標題
+        const title = document.createElement('h2');
+        title.textContent = mode === 'login' ? '登入' : '註冊';
+        card.appendChild(title);
+
+        // 表單
+        const form = document.createElement('form');
+
+        // 帳號欄位
+        const labelUser = document.createElement('label');
+        labelUser.textContent = '帳號';
+        const inputUser = document.createElement('input');
+        inputUser.type = 'text';
+        inputUser.required = true;
+        inputUser.placeholder = '請輸入帳號';
+        form.appendChild(labelUser);
+        form.appendChild(inputUser);
+
+        // 密碼欄位
+        const labelPwd = document.createElement('label');
+        labelPwd.textContent = '密碼';
+        const inputPwd = document.createElement('input');
+        inputPwd.type = 'password';
+        inputPwd.required = true;
+        inputPwd.placeholder = '請輸入密碼';
+        form.appendChild(labelPwd);
