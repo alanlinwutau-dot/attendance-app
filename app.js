@@ -172,6 +172,7 @@
                 Array.from(tabBar.children).forEach(b => {
                     b.classList.toggle('active', b.textContent === tab.label);
                 });
+                renderContent();
             });
             tabBar.appendChild(btn);
         });
@@ -181,8 +182,44 @@
         // 內容區
         const content = document.createElement('div');
         content.className = 'content';
-        content.textContent = '功能建置中';
         app.appendChild(content);
+
+        // 內容更新函式
+        const renderContent = () => {
+            content.innerHTML = '';
+            if (activeTab === 'punch') {
+                // 打卡畫面
+                const punchBtn = document.createElement('button');
+                punchBtn.textContent = '打卡';
+                punchBtn.addEventListener('click', () => {
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                            const record = {
+                                帳號: getCurrentUser(),
+                                時間: new Date().toLocaleString('zh-TW'),
+                                緯度: pos.coords.latitude.toFixed(5),
+                                經度: pos.coords.longitude.toFixed(5)
+                            };
+                            const key = 'punch_' + getCurrentUser();
+                            const existing = JSON.parse(localStorage.getItem(key) || '[]');
+                            existing.push(record);
+                            localStorage.setItem(key, JSON.stringify(existing));
+                            alert('打卡成功');
+                        },
+                        (err) => {
+                            alert('取得位置失敗：' + err.message);
+                        }
+                    );
+                });
+                content.appendChild(punchBtn);
+            } else {
+                // 里程畫面
+                content.textContent = '功能建置中';
+            }
+        };
+
+        // 初始渲染內容
+        renderContent();
     };
 
     // 初始化
