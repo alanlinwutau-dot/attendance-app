@@ -184,6 +184,35 @@
         content.className = 'content';
         app.appendChild(content);
 
+        // 渲染打卡紀錄清單
+        const renderPunchRecords = (listEl) => {
+            listEl.innerHTML = '';
+            const key = 'punch_' + getCurrentUser();
+            const records = JSON.parse(localStorage.getItem(key) || '[]');
+            // 依時間由新到舊排序
+            records.sort((a, b) => new Date(b.時間) - new Date(a.時間));
+            if (records.length === 0) {
+                const li = document.createElement('li');
+                li.textContent = '尚無打卡紀錄';
+                li.style.padding = '0.5rem';
+                li.style.color = '#888';
+                listEl.appendChild(li);
+                return;
+            }
+            records.forEach(rec => {
+                const li = document.createElement('li');
+                li.style.padding = '0.5rem';
+                li.style.borderBottom = '1px solid #eee';
+                li.style.fontSize = '0.9rem';
+                li.innerHTML = `
+                    <div><strong>時間：</strong>${rec.時間}</div>
+                    <div><strong>緯度：</strong>${rec.緯度}</div>
+                    <div><strong>經度：</strong>${rec.經度}</div>
+                `;
+                listEl.appendChild(li);
+            });
+        };
+
         // 內容更新函式
         const renderContent = () => {
             content.innerHTML = '';
@@ -205,6 +234,7 @@
                             existing.push(record);
                             localStorage.setItem(key, JSON.stringify(existing));
                             alert('打卡成功');
+                            renderPunchRecords(punchList);
                         },
                         (err) => {
                             alert('取得位置失敗：' + err.message);
@@ -212,6 +242,16 @@
                     );
                 });
                 content.appendChild(punchBtn);
+
+                // 打卡紀錄清單
+                const listTitle = document.createElement('h3');
+                listTitle.textContent = '打卡紀錄';
+                listTitle.style.marginTop = '1.5rem';
+                content.appendChild(listTitle);
+
+                const punchList = document.createElement('ul');
+                punchList.style.listStyle = 'none';
+                content.appendChild(punchList);
             } else {
                 // 里程畫面
                 content.textContent = '功能建置中';
