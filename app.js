@@ -74,10 +74,6 @@
         inputPwd.required = true;
         inputPwd.placeholder = '請輸入密碼';
         form.appendChild(labelPwd);
-        const inputPwd = document.createElement('input');
-        inputPwd.type = 'password';
-        inputPwd.required = true;
-        inputPwd.placeholder = '請輸入密碼';
         form.appendChild(inputPwd);
 
         // 送出按鈕
