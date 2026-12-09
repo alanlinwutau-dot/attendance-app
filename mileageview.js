@@ -37,6 +37,17 @@
             }
         );
 
+        // 建立外層容器
+        const outerDiv = document.createElement('div');
+        outerDiv.style.width = '100%';
+
+        // 建立地圖容器
+        const mapDiv = document.createElement('div');
+        mapDiv.style.height = '300px';
+        mapDiv.style.width = '100%';
+        mapDiv.style.marginBottom = '10px';
+        outerDiv.appendChild(mapDiv);
+
         // 建立控制區
         const controlDiv = document.createElement('div');
         controlDiv.style.marginBottom = '10px';
@@ -55,7 +66,9 @@
         controlDiv.appendChild(startBtn);
         controlDiv.appendChild(stopBtn);
         controlDiv.appendChild(mileageSpan);
-        container.appendChild(controlDiv);
+        outerDiv.appendChild(controlDiv);
+
+        container.appendChild(outerDiv);
 
         // 建立追蹤器
         let polyline = null; // 只建立一次，之後用 setLatLngs 更新
