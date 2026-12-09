@@ -253,9 +253,9 @@
                 punchList.style.listStyle = 'none';
                 content.appendChild(punchList);
             } else {
-                // 里程畫面：呼叫 renderMileage 渲染地圖
-                if (typeof renderMileage === 'function') {
-                    renderMileage(content);
+                // 里程畫面：呼叫 renderMileageView 渲染地圖
+                if (typeof renderMileageView === 'function') {
+                    renderMileageView(content);
                 } else {
                     content.textContent = '里程模組載入失敗';
                 }
