@@ -59,21 +59,19 @@
 
         // 建立追蹤器
         let polyline = null; // 只建立一次，之後用 setLatLngs 更新
-        currentTracker = window.createTracker({
-            onUpdate: ({ meters, points }) => {
-                // 更新里程文字
-                mileageSpan.textContent = `里程：${(meters / 1000).toFixed(2)} 公里`;
+        currentTracker = window.createTracker(({ meters, points }) => {
+            // 更新里程文字
+            mileageSpan.textContent = `里程：${(meters / 1000).toFixed(2)} 公里`;
 
-                // 繪製或更新路線
-                if (points.length > 0) {
-                    if (!polyline) {
-                        polyline = L.polyline(points, { color: 'blue' }).addTo(map);
-                    } else {
-                        polyline.setLatLngs(points);
-                    }
-                    // 把地圖中心移到最後一個點
-                    map.setView(points[points.length - 1]);
+            // 繪製或更新路線
+            if (points.length > 0) {
+                if (!polyline) {
+                    polyline = L.polyline(points, { color: 'blue' }).addTo(map);
+                } else {
+                    polyline.setLatLngs(points);
                 }
+                // 把地圖中心移到最後一個點
+                map.setView(points[points.length - 1]);
             }
         });
 
