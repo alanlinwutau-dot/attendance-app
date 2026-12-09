@@ -25,7 +25,7 @@ window.createTracker = function(onUpdate) {
         // 若已有前一個有效點，計算距離
         if (points.length > 0) {
             const lastPoint = points[points.length - 1];
-            const distance = window.haversineMeters(lastPoint, newPoint);
+            const distance = window.haversineMeters(lastPoint[0], lastPoint[1], newPoint[0], newPoint[1]);
 
             // 若距離小於 5 公尺則捨棄
             if (distance < 5) {
