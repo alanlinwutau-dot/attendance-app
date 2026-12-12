@@ -1,275 +1,247 @@
-/*
- * 這是暫時版，之後會換成 Firebase
- * 使用純 JavaScript、HTML、CSS 實作簡易的登入/註冊與主畫面切換。
- * 功能說明：
- * 1. 以 localStorage 暫存使用者帳號 (username => password)。
- * 2. 登入成功後會記住登入狀態，重新開啟頁面會直接進入主畫面。
- * 3. 主畫面上方顯示使用者帳號與「登出」按鈕，下方有「打卡」與「里程」兩個分頁，
- *    目前分頁內容皆顯示「功能建置中」。
- */
-
+﻿/* 主程式：登入、主畫面、打卡（Firebase 版） */
 (() => {
-    /*** 常數與全域變數 ***/
     const app = document.getElementById('app');
-    const STORAGE_USERS = 'users';          // 儲存所有使用者的物件
-    const STORAGE_CURRENT = 'currentUser'; // 儲存目前登入的使用者名稱
 
-    // 讀取已儲存的使用者資料，若無則回傳空物件
-    const loadUsers = () => {
-        const data = localStorage.getItem(STORAGE_USERS);
-        return data ? JSON.parse(data) : {};
+    // 建立元素的小工具：標籤、文字、樣式、其他屬性
+    const el = (tag, text = '', css = '', props = {}) => {
+        const e = document.createElement(tag);
+        Object.assign(e, props);
+        if (text) e.textContent = text;
+        if (css) e.style.cssText = css;
+        return e;
     };
 
-    // 儲存使用者資料
-    const saveUsers = (users) => {
-        localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    // 登入錯誤代碼轉成繁體中文
+    const authMessage = (err) => {
+        const map = {
+            'auth/invalid-email': '電子郵件格式不正確',
+            'auth/email-already-in-use': '此電子郵件已經註冊過，請直接登入',
+            'auth/weak-password': '密碼太短，至少需要 6 個字元',
+            'auth/invalid-credential': '電子郵件或密碼錯誤',
+            'auth/user-not-found': '電子郵件或密碼錯誤',
+            'auth/wrong-password': '電子郵件或密碼錯誤',
+            'auth/too-many-requests': '嘗試次數過多，請稍後再試',
+            'auth/network-request-failed': '網路連線失敗，請檢查網路',
+            'auth/operation-not-allowed': '尚未啟用電子郵件登入，請檢查 Firebase 設定',
+        };
+        const code = err && err.code;
+        return map[code] || '操作失敗：' + (code || (err && err.message) || '未知錯誤');
     };
 
-    // 取得目前登入的使用者名稱
-    const getCurrentUser = () => localStorage.getItem(STORAGE_CURRENT);
-
-    // 設定目前登入的使用者名稱
-    const setCurrentUser = (username) => {
-        if (username) {
-            localStorage.setItem(STORAGE_CURRENT, username);
-        } else {
-            localStorage.removeItem(STORAGE_CURRENT);
-        }
+    // 定位錯誤轉成繁體中文
+    const geoMessage = (err) => {
+        if (err && err.code === 1) return '定位權限被拒絕，請在瀏覽器設定中允許位置';
+        if (err && err.code === 3) return '定位逾時，請到訊號較好的地方再試';
+        return '目前無法取得位置';
     };
 
-    /*** UI 渲染函式 ***/
-
-    // 渲染登入 / 註冊畫面
+    // 登入／註冊畫面
     const renderAuth = (mode = 'login') => {
-        // 清空畫面
         app.innerHTML = '';
+        const isLogin = mode === 'login';
+        const card = el('div', '', '', { className: 'form-card' });
+        card.appendChild(el('h2', isLogin ? '登入' : '註冊'));
 
-        // 建立卡片容器
-        const card = document.createElement('div');
-        card.className = 'form-card';
-
-        // 標題
-        const title = document.createElement('h2');
-        title.textContent = mode === 'login' ? '登入' : '註冊';
-        card.appendChild(title);
-
-        // 表單
-        const form = document.createElement('form');
-
-        // 帳號欄位
-        const labelUser = document.createElement('label');
-        labelUser.textContent = '帳號';
-        const inputUser = document.createElement('input');
-        inputUser.type = 'text';
-        inputUser.required = true;
-        inputUser.placeholder = '請輸入帳號';
-        form.appendChild(labelUser);
-        form.appendChild(inputUser);
-
-        // 密碼欄位
-        const labelPwd = document.createElement('label');
-        labelPwd.textContent = '密碼';
-        const inputPwd = document.createElement('input');
-        inputPwd.type = 'password';
-        inputPwd.required = true;
-        inputPwd.placeholder = '請輸入密碼';
-        form.appendChild(labelPwd);
-        form.appendChild(inputPwd);
-
-        // 送出按鈕
-        const submitBtn = document.createElement('button');
-        submitBtn.type = 'submit';
-        submitBtn.textContent = mode === 'login' ? '登入' : '註冊';
-        form.appendChild(submitBtn);
-
-        card.appendChild(form);
-
-        // 切換登入與註冊模式的文字連結
-        const toggleLink = document.createElement('a');
-        toggleLink.href = '#';
-        toggleLink.textContent = mode === 'login' ? '還沒帳號？點此註冊' : '已有帳號？點此登入';
-        toggleLink.style.display = 'block';
-        toggleLink.style.textAlign = 'center';
-        toggleLink.style.marginTop = '1rem';
-        toggleLink.style.color = '#0066cc';
-        toggleLink.style.textDecoration = 'none';
-        toggleLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            renderAuth(mode === 'login' ? 'register' : 'login');
+        const form = el('form');
+        form.appendChild(el('label', '電子郵件'));
+        const email = el('input', '', '', {
+            type: 'email',
+            required: true,
+            placeholder: '請輸入電子郵件',
+            autocomplete: 'email',
         });
-        card.appendChild(toggleLink);
+        form.appendChild(email);
 
-        // 表單送出事件處理
-        form.addEventListener('submit', (e) => {
+        form.appendChild(el('label', '密碼'));
+        const pwd = el('input', '', '', {
+            type: 'password',
+            required: true,
+            minLength: 6,
+            placeholder: isLogin ? '請輸入密碼' : '至少 6 個字元',
+            autocomplete: isLogin ? 'current-password' : 'new-password',
+        });
+        form.appendChild(pwd);
+
+        const group = el('div', '', '', { className: 'btn-group' });
+        const submit = el('button', isLogin ? '登入' : '註冊', '', { type: 'submit' });
+        group.appendChild(submit);
+        form.appendChild(group);
+
+        const msg = el('p', '', 'margin-top:0.8rem;color:#c00;font-size:0.9rem;min-height:1.2em;');
+        form.appendChild(msg);
+
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const username = inputUser.value.trim();
-            const password = inputPwd.value;
-            const users = loadUsers();
-
-            if (mode === 'register') {
-                if (users[username]) {
-                    alert('此帳號已存在，請直接登入或使用其他帳號');
-                    return;
-                }
-                users[username] = password;
-                saveUsers(users);
-                alert('註冊成功，請登入');
-                renderAuth('login');
-            } else {
-                if (!users[username] || users[username] !== password) {
-                    alert('帳號或密碼錯誤');
-                    return;
-                }
-                setCurrentUser(username);
-                renderMain();
+            submit.disabled = true;
+            msg.textContent = '';
+            try {
+                if (isLogin) await window.fb.signIn(email.value.trim(), pwd.value);
+                else await window.fb.signUp(email.value.trim(), pwd.value);
+                // 成功後由 onAuth 負責切換到主畫面
+            } catch (err) {
+                msg.textContent = authMessage(err);
+                submit.disabled = false;
             }
         });
 
+        const toggle = el(
+            'a',
+            isLogin ? '還沒有帳號？點此註冊' : '已有帳號？點此登入',
+            'display:block;text-align:center;margin-top:1rem;color:#0066cc;cursor:pointer;',
+            { href: '#' }
+        );
+        toggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            renderAuth(isLogin ? 'register' : 'login');
+        });
+
+        card.appendChild(form);
+        card.appendChild(toggle);
         app.appendChild(card);
     };
 
-    // 渲染主畫面
-    const renderMain = () => {
+    // 打卡畫面
+    const renderPunch = (container) => {
+        const wrap = el('div', '', 'width:100%;text-align:center;');
+        const btn = el('button', '打卡', 'padding:1rem 2.5rem;font-size:1.3rem;margin:1rem 0;');
+        const status = el('p', '', 'min-height:1.4em;margin-bottom:0.5rem;');
+        const noLocBtn = el('button', '改為不含位置打卡', 'display:none;margin-bottom:0.5rem;');
+        const title = el('h3', '打卡紀錄', 'margin:1rem 0 0.5rem;text-align:left;');
+        const list = el('ul', '', 'list-style:none;text-align:left;padding:0;');
+
+        // 從資料庫讀取並顯示紀錄
+        const loadList = async () => {
+            list.innerHTML = '';
+            try {
+                const rows = await window.fb.listPunches();
+                if (rows.length === 0) {
+                    list.appendChild(el('li', '尚無打卡紀錄', 'padding:0.5rem;color:#888;'));
+                    return;
+                }
+                rows.forEach((r) => {
+                    const li = el('li', '', 'padding:0.5rem;border-bottom:1px solid #eee;font-size:0.9rem;');
+                    li.appendChild(el('div', '時間：' + (r.time ? r.time.toLocaleString('zh-TW') : '剛剛')));
+                    li.appendChild(
+                        el('div', r.lat != null ? '位置：' + r.lat.toFixed(5) + ', ' + r.lng.toFixed(5) : '位置：未提供')
+                    );
+                    list.appendChild(li);
+                });
+            } catch (err) {
+                list.appendChild(
+                    el('li', '讀取紀錄失敗：' + (err.code || err.message), 'padding:0.5rem;color:#c00;')
+                );
+            }
+        };
+
+        // 寫入一筆打卡（coords 為 null 代表不含位置）
+        const doPunch = async (coords) => {
+            btn.disabled = true;
+            noLocBtn.style.display = 'none';
+            status.style.color = '';
+            status.textContent = '儲存中…';
+            try {
+                await window.fb.addPunch(
+                    coords
+                        ? { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }
+                        : { lat: null, lng: null, accuracy: null }
+                );
+                status.textContent = '打卡成功';
+                await loadList();
+            } catch (err) {
+                status.style.color = '#c00';
+                status.textContent = '打卡失敗：' + (err.code || err.message);
+            }
+            btn.disabled = false;
+        };
+
+        btn.addEventListener('click', () => {
+            status.style.color = '';
+            noLocBtn.style.display = 'none';
+            if (!navigator.geolocation) {
+                status.style.color = '#c00';
+                status.textContent = '此瀏覽器不支援定位';
+                noLocBtn.style.display = 'inline-block';
+                return;
+            }
+            btn.disabled = true;
+            status.textContent = '定位中…';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => doPunch(pos.coords),
+                (err) => {
+                    btn.disabled = false;
+                    status.style.color = '#c00';
+                    status.textContent = '取得位置失敗：' + geoMessage(err);
+                    noLocBtn.style.display = 'inline-block';
+                },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            );
+        });
+        noLocBtn.addEventListener('click', () => doPunch(null));
+
+        [btn, status, noLocBtn, title, list].forEach((n) => wrap.appendChild(n));
+        container.appendChild(wrap);
+        loadList();
+    };
+
+    // 主畫面：上方使用者與登出，下方分頁
+    const renderMain = (user) => {
         app.innerHTML = '';
 
-        // 標題區：使用者帳號與登出按鈕
-        const header = document.createElement('div');
-        header.className = 'header';
-
-        const userInfo = document.createElement('div');
-        userInfo.textContent = `目前使用者：${getCurrentUser()}`;
-        header.appendChild(userInfo);
-
-        const logoutBtn = document.createElement('button');
-        logoutBtn.textContent = '登出';
-        logoutBtn.addEventListener('click', () => {
-            setCurrentUser(null);
-            renderAuth('login');
-        });
-        header.appendChild(logoutBtn);
-
+        const header = el('div', '', '', { className: 'header' });
+        header.appendChild(el('div', '目前使用者：' + user.email));
+        const logout = el('button', '登出');
+        logout.addEventListener('click', () => window.fb.signOut());
+        header.appendChild(logout);
         app.appendChild(header);
 
-        // 分頁按鈕
-        const tabBar = document.createElement('div');
-        tabBar.className = 'tab-bar';
+        const tabBar = el('div', '', '', { className: 'tab-bar' });
+        const content = el('div', '', '', { className: 'content' });
+        let active = 'punch';
 
-        const tabs = [
-            { id: 'punch', label: '打卡' },
-            { id: 'mileage', label: '里程' }
-        ];
-
-        let activeTab = 'punch';
-
-        tabs.forEach(tab => {
-            const btn = document.createElement('button');
-            btn.textContent = tab.label;
-            if (tab.id === activeTab) {
-                btn.className = 'active';
+        const renderContent = () => {
+            content.innerHTML = '';
+            content.style.alignItems = 'flex-start';
+            content.style.overflowY = 'auto';
+            if (active === 'punch') {
+                renderPunch(content);
+            } else if (typeof renderMileageView === 'function') {
+                renderMileageView(content);
+            } else {
+                content.textContent = '里程模組載入失敗';
             }
-            btn.addEventListener('click', () => {
-                activeTab = tab.id;
-                Array.from(tabBar.children).forEach(b => {
-                    b.classList.toggle('active', b.textContent === tab.label);
-                });
+        };
+
+        [
+            { id: 'punch', label: '打卡' },
+            { id: 'mileage', label: '里程' },
+        ].forEach((t) => {
+            const b = el('button', t.label, '', { className: t.id === active ? 'active' : '' });
+            b.addEventListener('click', () => {
+                active = t.id;
+                Array.from(tabBar.children).forEach((x) => x.classList.toggle('active', x === b));
                 renderContent();
             });
-            tabBar.appendChild(btn);
+            tabBar.appendChild(b);
         });
 
         app.appendChild(tabBar);
-
-        // 內容區
-        const content = document.createElement('div');
-        content.className = 'content';
         app.appendChild(content);
-
-        // 渲染打卡紀錄清單
-        const renderPunchRecords = (listEl) => {
-            listEl.innerHTML = '';
-            const key = 'punch_' + getCurrentUser();
-            const records = JSON.parse(localStorage.getItem(key) || '[]');
-            // 依時間由新到舊排序
-            records.sort((a, b) => new Date(b.時間) - new Date(a.時間));
-            if (records.length === 0) {
-                const li = document.createElement('li');
-                li.textContent = '尚無打卡紀錄';
-                li.style.padding = '0.5rem';
-                li.style.color = '#888';
-                listEl.appendChild(li);
-                return;
-            }
-            records.forEach(rec => {
-                const li = document.createElement('li');
-                li.style.padding = '0.5rem';
-                li.style.borderBottom = '1px solid #eee';
-                li.style.fontSize = '0.9rem';
-                li.innerHTML = `
-                    <div><strong>時間：</strong>${rec.時間}</div>
-                    <div><strong>緯度：</strong>${rec.緯度}</div>
-                    <div><strong>經度：</strong>${rec.經度}</div>
-                `;
-                listEl.appendChild(li);
-            });
-        };
-
-        // 內容更新函式
-        const renderContent = () => {
-            content.innerHTML = '';
-            if (activeTab === 'punch') {
-                // 打卡畫面
-                const punchBtn = document.createElement('button');
-                punchBtn.textContent = '打卡';
-                punchBtn.addEventListener('click', () => {
-                    navigator.geolocation.getCurrentPosition(
-                        (pos) => {
-                            const record = {
-                                帳號: getCurrentUser(),
-                                時間: new Date().toLocaleString('zh-TW'),
-                                緯度: pos.coords.latitude.toFixed(5),
-                                經度: pos.coords.longitude.toFixed(5)
-                            };
-                            const key = 'punch_' + getCurrentUser();
-                            const existing = JSON.parse(localStorage.getItem(key) || '[]');
-                            existing.push(record);
-                            localStorage.setItem(key, JSON.stringify(existing));
-                            alert('打卡成功');
-                            renderPunchRecords(punchList);
-                        },
-                        (err) => {
-                            alert('取得位置失敗：' + err.message);
-                        }
-                    );
-                });
-                content.appendChild(punchBtn);
-
-                // 打卡紀錄清單
-                const listTitle = document.createElement('h3');
-                listTitle.textContent = '打卡紀錄';
-                listTitle.style.marginTop = '1.5rem';
-                content.appendChild(listTitle);
-
-                const punchList = document.createElement('ul');
-                punchList.style.listStyle = 'none';
-                content.appendChild(punchList);
-            } else {
-                // 里程畫面：呼叫 renderMileageView 渲染地圖
-                if (typeof renderMileageView === 'function') {
-                    renderMileageView(content);
-                } else {
-                    content.textContent = '里程模組載入失敗';
-                }
-            }
-        };
-
-        // 初始渲染內容
         renderContent();
     };
 
-    // 初始化
-    if (getCurrentUser()) {
-        renderMain();
-    } else {
-        renderAuth();
-    }
+    // 啟動：等 Firebase 就緒後，依登入狀態切換畫面
+    const start = () => {
+        window.fb.onAuth((user) => {
+            if (user) renderMain(user);
+            else renderAuth('login');
+        });
+    };
+
+    app.textContent = '載入中…';
+    if (window.fb) start();
+    else window.addEventListener('fb-ready', start, { once: true });
+
+    setTimeout(() => {
+        if (!window.fb) app.textContent = '無法載入 Firebase，請檢查網路後重新整理頁面';
+    }, 10000);
 })();
